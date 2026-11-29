@@ -1,0 +1,83 @@
+name: Reporte de defecto
+description: Registrar un defecto encontrado durante las pruebas
+title: "[DEF-XX] "
+labels: ["defecto"]
+body:
+  - type: input
+    id: caso
+    attributes:
+      label: Caso de prueba relacionado
+      placeholder: "CP-05"
+    validations:
+      required: true
+  - type: input
+    id: requerimiento
+    attributes:
+      label: Requerimiento afectado
+      placeholder: "RF-03"
+    validations:
+      required: true
+  - type: dropdown
+    id: modulo
+    attributes:
+      label: Módulo
+      options: [Inicio de sesión, Panel del administrador, Panel del cocinero, Tickets, Reportes, API, Otro]
+    validations:
+      required: true
+  - type: dropdown
+    id: severidad
+    attributes:
+      label: Severidad
+      options: [Crítica, Alta, Media, Baja]
+    validations:
+      required: true
+  - type: dropdown
+    id: prioridad
+    attributes:
+      label: Prioridad
+      options: [Alta, Media, Baja]
+    validations:
+      required: true
+  - type: dropdown
+    id: tipo
+    attributes:
+      label: Tipo de prueba que lo detectó
+      options: [Unidad, Integración, Sistema, Seguridad, Usuario]
+    validations:
+      required: true
+  - type: textarea
+    id: pasos
+    attributes:
+      label: Pasos para reproducir
+      placeholder: |
+        1. Iniciar sesión como admin
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: esperado
+    attributes:
+      label: Resultado esperado
+    validations:
+      required: true
+  - type: textarea
+    id: obtenido
+    attributes:
+      label: Resultado obtenido
+    validations:
+      required: true
+  - type: textarea
+    id: evidencia
+    attributes:
+      label: Evidencia
+      description: Capturas de pantalla, mensajes de error o logs
+  - type: input
+    id: entorno
+    attributes:
+      label: Entorno
+      placeholder: "Chrome 131, Windows 11, local / Vercel"
+  - type: input
+    id: reporto
+    attributes:
+      label: Reportado por
+      placeholder: "Vanegas Cossio (Tester)"

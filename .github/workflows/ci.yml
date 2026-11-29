@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Pruebas (unidad, integración y seguridad)
+        run: npm test -- --coverage
+
+      - name: Auditoría de dependencias
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Compilar
+        run: npm run build
+        env:
+          MONGODB_URI: mongodb://localhost:27017/ci
+          JWT_SECRET: secreto-solo-para-compilar-en-ci-0000000000
