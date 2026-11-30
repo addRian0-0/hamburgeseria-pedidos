@@ -5,7 +5,10 @@ const RenglonSchema = new mongoose.Schema(
   {
     producto: { type: mongoose.Schema.Types.ObjectId, ref: "Producto", required: true },
     nombre: { type: String, required: true }, // copia para el historial aunque cambie el menú
-    precioUnitario: { type: Number, required: true, min: 0 },
+    precioBase: { type: Number, min: 0 }, // precio del producto sin extras
+    sin: { type: [String], default: [] }, // ingredientes quitados
+    extras: { type: [{ nombre: String, precio: Number, _id: false }], default: [] }, // ingredientes agregados
+    precioUnitario: { type: Number, required: true, min: 0 }, // base + extras
     cantidad: { type: Number, required: true, min: 1 },
     notas: { type: String, default: "" },
     subtotal: { type: Number, required: true, min: 0 },

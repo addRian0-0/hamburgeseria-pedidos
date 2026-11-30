@@ -40,9 +40,12 @@ await Promise.all([Producto.syncIndexes(), Usuario.syncIndexes(), Pedido.syncInd
 console.log("Índices creados");
 
 for (const p of MENU) {
-  await Producto.updateOne({ nombre: p.nombre }, { $set: p }, { upsert: true });
+  const datos = { ingredientes: [], extras: [], descripcion: "", disponible: true, ...p };
+  await Producto.updateOne({ nombre: p.nombre }, { $set: datos }, { upsert: true });
 }
-console.log(`Productos cargados: ${MENU.length}`);
+// Los productos que ya no están en el menú se ocultan (no se borran: siguen en el historial)
+const ocultos = await Producto.updateMany({ nombre: { $nin: MENU.map((p) => p.nombre) } }, { $set: { disponible: false } });
+console.log(`Productos cargados: ${MENU.length}${ocultos.modifiedCount ? ` (ocultados ${ocultos.modifiedCount} que ya no están en el menú)` : ""}`);
 
 for (const u of usuarios) {
   const existe = await Usuario.findOne({ usuario: u.usuario });

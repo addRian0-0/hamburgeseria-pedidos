@@ -12,7 +12,7 @@ export async function siguienteFolio(nombre = "pedidos") {
   const doc = await Contador.findOneAndUpdate(
     { _id: nombre },
     { $inc: { valor: 1 } },
-    { upsert: true, new: true }
+    { upsert: true, returnDocument: "after" }
   );
   return doc.valor;
 }

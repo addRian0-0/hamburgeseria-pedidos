@@ -57,7 +57,7 @@ export async function cambiarEstado(id, nuevoEstado, sesion) {
   const actualizado = await Pedido.findOneAndUpdate(
     { _id: id, estado: pedido.estado },
     { $set: { estado: nuevoEstado }, $push: { historial: { estado: nuevoEstado, usuario: sesion.usuario } } },
-    { new: true }
+    { returnDocument: "after" }
   );
   if (!actualizado) throw new ErrorNegocio("El pedido cambió mientras tanto, recarga la lista", 409);
   return actualizado;

@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { usePolling } from "@/components/usePolling";
 import { cambiarEstadoPedido } from "@/components/api";
+import Personalizacion from "@/components/Personalizacion";
 
 export default function PanelCocina() {
   const { datos: pedidos, error, recargar } = usePolling("/api/pedidos?estado=pendiente,en_preparacion");
@@ -34,7 +35,10 @@ export default function PanelCocina() {
             {p.cliente && <div className="text-sm text-stone-600">{p.cliente}</div>}
             <ul className="my-2 space-y-1">
               {p.renglones.map((r, i) => (
-                <li key={i}><strong>{r.cantidad} ×</strong> {r.nombre}{r.notas && <em className="block text-sm text-stone-500">{r.notas}</em>}</li>
+                <li key={i}>
+                  <strong>{r.cantidad} ×</strong> {r.nombre}
+                  <Personalizacion renglon={r} className="pl-5 text-sm" />
+                </li>
               ))}
             </ul>
             {p.estado === "pendiente" ? (

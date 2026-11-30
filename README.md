@@ -72,6 +72,7 @@ src/
     constantes.js              Roles, formas de pago, estados y transiciones
     pedidos.js                 Cálculo de importes y validaciones (sin BD)
     servicioPedidos.js         Lógica de pedidos y reporte de ventas con BD
+    carrito.js                 Carrito del administrador (líneas personalizadas)
     reportes.js                Agrupación de ventas por día (zona horaria CDMX)
     auth.js                    Contraseñas, JWT y control de roles
   models/                      Usuario, Producto, Pedido, Contador (folios)
@@ -95,6 +96,14 @@ pendiente ──(cocinero: enviar al parrillero)──▶ en_preparacion ──(
 
 Cada cambio queda en `historial` con fecha y usuario, para la trazabilidad.
 El panel del administrador consulta los pedidos cada 5 segundos y muestra un aviso cuando uno pasa a "listo".
+
+## Personalizar productos
+
+Cada producto del menú tiene `ingredientes` (los que se pueden **quitar**, sin costo) y `extras`
+(los que se pueden **agregar**, con precio). Están en `src/data/menu.js`. Al tomar el pedido, cada
+hamburguesa se agrega como una línea propia, y ahí se marcan los ingredientes que se quitan y los extras.
+El servidor valida que solo se quiten ingredientes del producto y solo se agreguen extras permitidos,
+y calcula el precio de los extras con el catálogo. Los cambios se ven en cocina y en los dos tickets.
 
 ## Tickets
 

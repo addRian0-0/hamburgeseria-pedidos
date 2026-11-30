@@ -1,4 +1,5 @@
 // Pruebas de integración: lógica + base de datos MongoDB real en memoria.
+import os from "node:os";
 import mongoose from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import Producto from "@/models/Producto";
@@ -16,7 +17,10 @@ let hamburguesa, papas;
 // Las siguientes veces usa la copia guardada en node_modules/.cache y tarda segundos.
 beforeAll(async () => {
   mongo = await MongoMemoryServer.create();
-  await mongoose.connect(mongo.getUri());
+  // El driver de MongoDB 7 carga "os" con import() dinámico, que Jest no permite
+  // sin --experimental-vm-modules; sin esto el servidor rechaza el saludo con
+  // "Missing required sub-document 'driver'". Se le pasa el módulo directamente.
+  await mongoose.connect(mongo.getUri(), { runtimeAdapters: { os } });
 }, 10 * 60 * 1000);
 
 afterAll(async () => {
@@ -27,7 +31,13 @@ afterAll(async () => {
 beforeEach(async () => {
   await mongoose.connection.db.dropDatabase();
   [hamburguesa, papas] = await Producto.create([
-    { nombre: "Hamburguesa Clásica", categoria: "hamburguesa", precio: 85 },
+    {
+      nombre: "Hamburguesa Clásica",
+      categoria: "hamburguesa",
+      precio: 85,
+      ingredientes: ["Cebolla", "Jitomate"],
+      extras: [{ nombre: "Queso extra", precio: 15 }, { nombre: "Tocino", precio: 20 }],
+    },
     { nombre: "Papas", categoria: "complemento", precio: 40 },
   ]);
 });
@@ -131,4 +141,29 @@ test("reporte de ventas: solo cuenta entregados y agrupa por día", async () => 
 
 test("reporte de ventas rechaza fechas inválidas", async () => {
   await expect(reporteVentas({ desde: "ayer", hasta: "hoy" })).rejects.toBeInstanceOf(ErrorNegocio);
+});
+
+test("guarda los ingredientes quitados y los extras con su precio del catálogo", async () => {
+  const p = await crearPedido(
+    {
+      formaPago: "efectivo",
+      items: [{ productoId: String(hamburguesa._id), cantidad: 2, sin: ["Cebolla"], extras: ["Tocino"] }],
+    },
+    admin
+  );
+  const guardado = await Pedido.findById(p._id).lean();
+  expect(guardado.renglones[0].sin).toEqual(["Cebolla"]);
+  expect(guardado.renglones[0].extras).toEqual([{ nombre: "Tocino", precio: 20 }]);
+  expect(guardado.renglones[0].precioUnitario).toBe(105);
+  expect(guardado.total).toBe(210);
+});
+
+test("rechaza un extra no permitido y no guarda el pedido", async () => {
+  await expect(
+    crearPedido(
+      { formaPago: "efectivo", items: [{ productoId: String(papas._id), cantidad: 1, extras: ["Tocino"] }] },
+      admin
+    )
+  ).rejects.toThrow("no es un extra disponible");
+  expect(await Pedido.countDocuments()).toBe(0);
 });

@@ -79,3 +79,75 @@ describe("puedeCambiarEstado", () => {
 test("redondear evita el error 0.1 + 0.2", () => {
   expect(redondear(0.1 + 0.2)).toBe(0.3);
 });
+
+describe("personalización: quitar ingredientes y agregar extras", () => {
+  const burger = {
+    _id: "h1",
+    nombre: "Hamburguesa Clásica",
+    precio: 85,
+    ingredientes: ["Cebolla", "Jitomate", "Pepinillos"],
+    extras: [
+      { nombre: "Queso extra", precio: 15 },
+      { nombre: "Tocino", precio: 20 },
+    ],
+  };
+
+  test("quitar ingredientes no cambia el precio", () => {
+    const { renglones, total } = calcularPedido([{ productoId: "h1", cantidad: 1, sin: ["Cebolla", "Pepinillos"] }], [burger]);
+    expect(renglones[0].sin).toEqual(["Cebolla", "Pepinillos"]);
+    expect(total).toBe(85);
+  });
+
+  test("los extras suman su precio por cada unidad", () => {
+    const { renglones, total } = calcularPedido(
+      [{ productoId: "h1", cantidad: 2, extras: ["Queso extra", "Tocino"] }],
+      [burger]
+    );
+    expect(renglones[0].precioBase).toBe(85);
+    expect(renglones[0].precioUnitario).toBe(120);
+    expect(renglones[0].extras).toEqual([
+      { nombre: "Queso extra", precio: 15 },
+      { nombre: "Tocino", precio: 20 },
+    ]);
+    expect(total).toBe(240);
+  });
+
+  test("el precio del extra sale del catálogo aunque el navegador mande otro", () => {
+    const { total } = calcularPedido(
+      [{ productoId: "h1", cantidad: 1, extras: ["Tocino"], precioExtras: 0 }],
+      [burger]
+    );
+    expect(total).toBe(105);
+  });
+
+  test("rechaza quitar un ingrediente que el producto no tiene", () => {
+    expect(() => calcularPedido([{ productoId: "h1", cantidad: 1, sin: ["Piña"] }], [burger])).toThrow("no se puede quitar");
+  });
+
+  test("rechaza un extra que no está permitido para el producto", () => {
+    expect(() => calcularPedido([{ productoId: "h1", cantidad: 1, extras: ["Caviar"] }], [burger])).toThrow("no es un extra disponible");
+  });
+
+  test("un producto sin ingredientes ni extras no acepta personalización", () => {
+    const refresco = { _id: "r1", nombre: "Refresco", precio: 30 };
+    expect(() => calcularPedido([{ productoId: "r1", cantidad: 1, extras: ["Hielo"] }], [refresco])).toThrow();
+  });
+});
+
+describe("validarItems: listas de personalización (valores límite)", () => {
+  const base = { productoId: "a1", cantidad: 1 };
+  test.each([
+    [{ ...base, sin: [] }, 0],
+    [{ ...base, sin: ["Cebolla"] }, 0],
+    [{ ...base, sin: "Cebolla" }, 1], // no es lista
+    [{ ...base, sin: [""] }, 1], // nombre vacío
+    [{ ...base, sin: [5] }, 1], // no es texto
+    [{ ...base, sin: ["Cebolla", "Cebolla"] }, 1], // repetido
+    [{ ...base, extras: ["x".repeat(60)] }, 0],
+    [{ ...base, extras: ["x".repeat(61)] }, 1],
+    [{ ...base, extras: Array.from({ length: 10 }, (_, i) => `E${i}`) }, 0],
+    [{ ...base, extras: Array.from({ length: 11 }, (_, i) => `E${i}`) }, 1],
+  ])("%j produce %i error(es)", (item, n) => {
+    expect(validarItems([item])).toHaveLength(n);
+  });
+});

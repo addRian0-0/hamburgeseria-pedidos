@@ -3,6 +3,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { usePolling } from "@/components/usePolling";
 import { cambiarEstadoPedido, pesos } from "@/components/api";
 import Tickets from "@/components/Tickets";
+import Personalizacion from "@/components/Personalizacion";
+import { agregarProducto, aItemsAPI, alternar, cambiarCantidad, esPersonalizable, precioLinea } from "@/lib/carrito";
 
 const FORMAS = [
   { valor: "efectivo", texto: "Efectivo" },
@@ -18,8 +20,7 @@ const ETIQUETA_ESTADO = {
 
 export default function PanelAdmin() {
   const [productos, setProductos] = useState([]);
-  const [carrito, setCarrito] = useState({}); // { productoId: cantidad }
-  const [notas, setNotas] = useState({}); // { productoId: "sin cebolla" }
+  const [lineas, setLineas] = useState([]); // [{ clave, productoId, cantidad, sin, extras, notas }]
   const [ticket, setTicket] = useState(null); // { pedido, vez } a imprimir
   const [cliente, setCliente] = useState("");
   const [formaPago, setFormaPago] = useState("");
@@ -27,6 +28,7 @@ export default function PanelAdmin() {
   const [aviso, setAviso] = useState("");
   const { datos: pedidos, error, recargar } = usePolling("/api/pedidos?estado=pendiente,en_preparacion,listo");
   const listosVistos = useRef(null);
+  const siguienteClave = useRef(1);
 
   useEffect(() => {
     fetch("/api/productos").then((r) => r.json()).then(setProductos).catch(() => setMensaje({ tipo: "error", texto: "No se pudo cargar el menú" }));
@@ -44,44 +46,32 @@ export default function PanelAdmin() {
     listosVistos.current = ids;
   }, [pedidos]);
 
-  const renglones = useMemo(
-    () =>
-      productos
-        .filter((p) => carrito[p._id])
-        .map((p) => ({ ...p, cantidad: carrito[p._id], notas: notas[p._id] || "", subtotal: p.precio * carrito[p._id] })),
-    [productos, carrito, notas]
-  );
+  const porId = useMemo(() => new Map(productos.map((p) => [p._id, p])), [productos]);
+  const renglones = lineas.map((l) => {
+    const producto = porId.get(l.productoId);
+    const unitario = precioLinea(l, producto);
+    return { ...l, producto, unitario, subtotal: unitario * l.cantidad };
+  });
   // Total solo informativo: el servidor lo vuelve a calcular con los precios del catálogo
   const total = renglones.reduce((s, r) => s + r.subtotal, 0);
 
-  function cambiarCantidad(id, delta) {
-    setCarrito((c) => {
-      const n = (c[id] || 0) + delta;
-      const copia = { ...c };
-      if (n <= 0) delete copia[id];
-      else copia[id] = Math.min(n, 50);
-      return copia;
-    });
+  function agregar(producto) {
+    setLineas((ls) => agregarProducto(ls, producto, siguienteClave.current++));
   }
 
   async function enviar() {
     setMensaje(null);
-    if (!renglones.length) return setMensaje({ tipo: "error", texto: "Agrega al menos un producto" });
+    if (!lineas.length) return setMensaje({ tipo: "error", texto: "Agrega al menos un producto" });
     if (!formaPago) return setMensaje({ tipo: "error", texto: "Selecciona la forma de pago" });
     const res = await fetch("/api/pedidos", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        cliente,
-        formaPago,
-        items: renglones.map((r) => ({ productoId: r._id, cantidad: r.cantidad, notas: r.notas })),
-      }),
+      body: JSON.stringify({ cliente, formaPago, items: aItemsAPI(lineas) }),
     });
     const json = await res.json();
     if (!res.ok) return setMensaje({ tipo: "error", texto: json.error });
     setMensaje({ tipo: "ok", texto: `Pedido #${json.folio} enviado a cocina por ${pesos(json.total)}` });
-    setCarrito({});
-    setNotas({});
+    setLineas([]);
     setCliente("");
     setFormaPago("");
     recargar();
@@ -119,11 +109,15 @@ export default function PanelAdmin() {
             <h3 className="mb-2 font-semibold capitalize text-stone-600">{cat}</h3>
             <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
               {productos.filter((p) => p.categoria === cat).map((p) => (
-                <button key={p._id} onClick={() => cambiarCantidad(p._id, 1)}
+                <button key={p._id} onClick={() => agregar(p)}
                   className="rounded-lg bg-white p-3 text-left shadow hover:ring-2 hover:ring-amber-500">
                   <div className="font-medium">{p.nombre}</div>
                   <div className="text-sm text-stone-500">{pesos(p.precio)}</div>
-                  {carrito[p._id] && <div className="mt-1 text-xs font-bold text-amber-700">× {carrito[p._id]}</div>}
+                  {lineas.some((l) => l.productoId === p._id) && (
+                    <div className="mt-1 text-xs font-bold text-amber-700">
+                      × {lineas.filter((l) => l.productoId === p._id).reduce((s, l) => s + l.cantidad, 0)}
+                    </div>
+                  )}
                 </button>
               ))}
             </div>
@@ -134,22 +128,56 @@ export default function PanelAdmin() {
           <h3 className="font-semibold">Resumen</h3>
           {renglones.length === 0 && <p className="text-sm text-stone-500">Sin productos</p>}
           {renglones.map((r) => (
-            <div key={r._id} className="space-y-1 border-b pb-2 text-sm last:border-b-0">
-              <div className="flex items-center justify-between">
-                <span>{r.nombre}</span>
+            <div key={r.clave} className="space-y-2 border-b pb-3 text-sm last:border-b-0" data-testid="linea">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-medium">{r.producto?.nombre}</span>
                 <span className="flex items-center gap-2">
-                  <button onClick={() => cambiarCantidad(r._id, -1)} className="rounded bg-stone-200 px-2" aria-label={`Quitar ${r.nombre}`}>−</button>
+                  <button onClick={() => setLineas((ls) => cambiarCantidad(ls, r.clave, -1))} className="rounded bg-stone-200 px-2" aria-label={`Quitar ${r.producto?.nombre}`}>−</button>
                   {r.cantidad}
-                  <button onClick={() => cambiarCantidad(r._id, 1)} className="rounded bg-stone-200 px-2" aria-label={`Agregar ${r.nombre}`}>+</button>
+                  <button onClick={() => setLineas((ls) => cambiarCantidad(ls, r.clave, 1))} className="rounded bg-stone-200 px-2" aria-label={`Agregar ${r.producto?.nombre}`}>+</button>
                   <span className="w-20 text-right">{pesos(r.subtotal)}</span>
                 </span>
               </div>
+              {r.producto && esPersonalizable(r.producto) && (
+                <div className="space-y-1 rounded bg-stone-50 p-2">
+                  {r.producto.ingredientes?.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1">
+                      <span className="mr-1 text-xs text-stone-500">Quitar:</span>
+                      {r.producto.ingredientes.map((ing) => {
+                        const quitado = r.sin.includes(ing);
+                        return (
+                          <button key={ing} type="button" aria-pressed={quitado}
+                            onClick={() => setLineas((ls) => alternar(ls, r.clave, "sin", ing))}
+                            className={`rounded-full border px-2 py-0.5 text-xs ${quitado ? "border-red-400 bg-red-50 text-red-700 line-through" : "bg-white"}`}>
+                            {ing}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                  {r.producto.extras?.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1">
+                      <span className="mr-1 text-xs text-stone-500">Agregar:</span>
+                      {r.producto.extras.map((ex) => {
+                        const puesto = r.extras.includes(ex.nombre);
+                        return (
+                          <button key={ex.nombre} type="button" aria-pressed={puesto}
+                            onClick={() => setLineas((ls) => alternar(ls, r.clave, "extras", ex.nombre))}
+                            className={`rounded-full border px-2 py-0.5 text-xs ${puesto ? "border-green-500 bg-green-50 font-semibold text-green-800" : "bg-white"}`}>
+                            {puesto ? "✓ " : "+ "}{ex.nombre} {pesos(ex.precio)}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
               <input
-                placeholder="Especificaciones (ej. sin cebolla, término medio)"
-                aria-label={`Especificaciones de ${r.nombre}`}
+                placeholder="Especificaciones (ej. término medio, sin sal)"
+                aria-label={`Especificaciones de ${r.producto?.nombre}`}
                 maxLength={200}
                 value={r.notas}
-                onChange={(e) => setNotas((n) => ({ ...n, [r._id]: e.target.value }))}
+                onChange={(e) => setLineas((ls) => ls.map((l) => (l.clave === r.clave ? { ...l, notas: e.target.value } : l)))}
                 className="w-full rounded border px-2 py-1 text-xs"
               />
             </div>
@@ -197,7 +225,7 @@ export default function PanelAdmin() {
               {p.renglones.map((r, i) => (
                 <li key={i}>
                   {r.cantidad} × {r.nombre}
-                  {r.notas && <em className="block pl-4 text-xs text-stone-500">{r.notas}</em>}
+                  <Personalizacion renglon={r} className="pl-4 text-xs" />
                 </li>
               ))}
             </ul>
