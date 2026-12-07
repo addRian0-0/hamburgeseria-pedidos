@@ -1,13 +1,8 @@
 import { exigirSesionPagina } from "@/lib/sesionServidor";
-import Encabezado from "@/components/Encabezado";
 import PanelAdmin from "./PanelAdmin";
 
-export default async function PaginaAdmin() {
+export default async function PaginaAdmin({ searchParams }) {
   const sesion = await exigirSesionPagina("admin");
-  return (
-    <>
-      <Encabezado titulo="Panel del administrador" usuario={sesion.usuario} enlace={{ href: "/admin/reportes", texto: "Reporte de ventas" }} />
-      <PanelAdmin />
-    </>
-  );
+  const { vista } = await searchParams;
+  return <PanelAdmin usuario={sesion.usuario} vistaInicial={vista === "curso" ? "curso" : "nuevo"} />;
 }

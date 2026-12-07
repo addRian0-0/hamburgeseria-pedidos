@@ -77,7 +77,8 @@ src/
     auth.js                    Contraseñas, JWT y control de roles
   models/                      Usuario, Producto, Pedido, Contador (folios)
   data/menu.js                 Menú que carga el seed
-  components/Tickets.js        Ticket del cliente y ticket de cocina
+  components/                  Tickets, riel de navegación, encabezado de cocina y dibujo de la hamburguesa
+  lib/tiempo.js                Minutos de espera y semáforo (a tiempo, demorado, urgente)
 __tests__/
   unit/                        Pruebas de unidad y seguridad
   integration/                 Pruebas de integración con MongoDB en memoria
@@ -96,6 +97,26 @@ pendiente ──(cocinero: enviar al parrillero)──▶ en_preparacion ──(
 
 Cada cambio queda en `historial` con fecha y usuario, para la trazabilidad.
 El panel del administrador consulta los pedidos cada 5 segundos y muestra un aviso cuando uno pasa a "listo".
+
+## Menú
+
+- **Hamburguesas:** Clásica, con Tocino, Hawaiana, de Pollo, de Atún, Doble y Especial. La base lleva
+  queso, lechuga, jitomate, cebolla, pepinillos y aderezos (catsup, mayonesa, mostaza); cada ingrediente se puede quitar.
+  Los chiles (en vinagre, toreados o chipotle) se agregan sin costo.
+- **Papas y más:** papas a la francesa, papas especiales (con queso cheddar, tocino y jalapeños), papas curly y aros de cebolla.
+- **Bebidas:** refresco, agua de sabor y malteada.
+
+Los precios son simulados. Para cambiarlos, edita `src/data/menu.js` y vuelve a correr `npm run seed`.
+
+## Pantallas
+
+- **Caja (admin):** menú por categorías, orden tipo ticket a la derecha, forma de pago y botón
+  "Confirmar y enviar a cocina". Al confirmar aparece el **número de pedido** en grande para dárselo
+  al cliente y se imprimen los tickets. "En curso" muestra los pedidos en columnas
+  (pendiente, en preparación, listo).
+- **Cocina:** pantalla oscura con comandas en dos columnas (nuevas y en la plancha). Cada comanda
+  marca los minutos de espera en verde (menos de 10), amarillo (10 a 19) o rojo (20 o más).
+- **Reporte de ventas:** totales del periodo, ticket promedio, forma de pago, histórico y ventas por día.
 
 ## Personalizar productos
 

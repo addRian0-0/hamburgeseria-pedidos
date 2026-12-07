@@ -1,23 +1,25 @@
 "use client";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import HamburguesaDibujo from "./HamburguesaDibujo";
+import { useCerrarSesion } from "./useCerrarSesion";
 
-export default function Encabezado({ titulo, usuario, enlace }) {
-  const router = useRouter();
-  async function salir() {
-    await fetch("/api/auth/logout", { method: "POST" });
-    router.replace("/");
-    router.refresh();
-  }
+/** Barra superior oscura (pantalla de cocina). */
+export default function Encabezado({ etiqueta, titulo, usuario, children }) {
+  const salir = useCerrarSesion();
   return (
-    <header className="flex flex-wrap items-center justify-between gap-2 bg-stone-900 px-4 py-3 text-white">
-      <h1 className="text-lg font-bold">🍔 {titulo}</h1>
-      <div className="flex items-center gap-3 text-sm">
-        {enlace && (
-          <Link href={enlace.href} className="rounded bg-amber-600 px-3 py-1 hover:bg-amber-700">{enlace.texto}</Link>
-        )}
-        <span>{usuario}</span>
-        <button onClick={salir} className="rounded bg-stone-700 px-3 py-1 hover:bg-stone-600">Cerrar sesión</button>
+    <header className="flex flex-wrap items-center justify-between gap-3 border-b-4 border-mostaza bg-carbon px-4 py-3 text-papel md:px-8">
+      <div className="flex items-center gap-3">
+        <HamburguesaDibujo className="h-9 w-11" />
+        <div>
+          <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-mostaza">{etiqueta}</p>
+          <h1 className="font-display text-xl uppercase leading-none md:text-2xl">{titulo}</h1>
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-3 text-sm">
+        {children}
+        <span className="text-papel/60">{usuario}</span>
+        <button onClick={salir} className="rounded border-2 border-papel/30 px-3 py-1 font-bold hover:border-mostaza hover:text-mostaza">
+          Cerrar sesión
+        </button>
       </div>
     </header>
   );

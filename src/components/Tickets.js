@@ -31,7 +31,7 @@ export default function Tickets({ pedido }) {
                   {r.cantidad} × {r.nombre}
                   <br /><small>{pesos(r.precioBase ?? r.precioUnitario)} c/u</small>
                   {(r.sin || []).map((x) => <div key={x}><small>  SIN {x}</small></div>)}
-                  {(r.extras || []).map((e) => <div key={e.nombre}><small>  + {e.nombre} {pesos(e.precio)} c/u</small></div>)}
+                  {(r.extras || []).map((e) => <div key={e.nombre}><small>  + {e.nombre}{e.precio > 0 ? ` ${pesos(e.precio)} c/u` : ""}</small></div>)}
                 </td>
                 <td className="text-right align-top">{pesos(r.subtotal)}</td>
               </tr>

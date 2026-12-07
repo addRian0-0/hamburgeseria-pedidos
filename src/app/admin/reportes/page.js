@@ -1,13 +1,13 @@
 import { exigirSesionPagina } from "@/lib/sesionServidor";
-import Encabezado from "@/components/Encabezado";
+import RielAdmin from "@/components/RielAdmin";
 import Reportes from "./Reportes";
 
 export default async function PaginaReportes() {
   const sesion = await exigirSesionPagina("admin");
   return (
-    <>
-      <Encabezado titulo="Reporte de ventas" usuario={sesion.usuario} enlace={{ href: "/admin", texto: "← Pedidos" }} />
+    <div className="min-h-screen pb-24 md:pb-0 md:pl-24">
+      <RielAdmin activo="ventas" usuario={sesion.usuario} />
       <Reportes />
-    </>
+    </div>
   );
 }
